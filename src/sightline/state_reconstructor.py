@@ -80,7 +80,7 @@ def classify_round_phase (round_clock_s:float | None) -> str:
         return"Mid-round (25-65s)"
 
     return "Late Execute /Post plant (>65s) "
-
+# gets the side i,e attacker or defender
 def normalize_side(raw_side : Any) -> str:
     text = str(raw_side or "").strip().lower()
     if text in {"Attack","attacking","attacker","atk"}:return "Attack"
@@ -128,4 +128,129 @@ def _extract_active_weapon_from_state(player_state: dict[str, Any]) -> str | Non
             return val.strip()
     return None
 
+# determine which weapon was responsible for a kill 
+"""
+event: The kill event received from the GRID VALORANT feed.
+actor_state: The player's available state information.
+"""
+def _extract_weapon_attributes(event : dict[str,Any],actor_state: dict[str,Any]) -> tuple[str,str]:
+    for candidate in (
+        # 	event.weapon -> Weapon directly attached to the event
+        event.get("weapon"),
 
+        # event.actor.weapon - > Weapon attached to the killer
+        (event.get("actor") or {}).get("weapon"),
+
+        # event.actor.state.equippedWeapon -> 	Killer's currently equipped weapon
+        ((event.get("actor") or {}).get("state") or {}).get("equippedWeapon"),
+        # weapon attached to the target data
+        (event.get("target") or {}).get("weapon"),
+    ):
+        if isinstance(candidate,dict) and candidate.get("name") : return str(candidate["name"]),"explicit_event"
+
+        if isinstance(candidate, str) and candidate.strip(): return candidate.strip() , "explicit_event"
+
+    state_delta = (event.get("actor") or {}).get("stateDelta") or {}
+    for scope in ("round", "game", "series"):
+        scope_obj = state_delta.get(scope)
+        if isinstance(scope_obj, dict) and "weaponKills" in scope_obj:
+            wk = scope_obj["weaponKills"]
+            if isinstance(wk, dict):
+                positives = [(str(k), int(v)) for k, v in wk.items() if isinstance(v, (int, float)) and v > 0]
+
+                if len(positives) == 1:
+                    return positives[0][0] ,"explicit_event"
+                if len(wk) == 0:
+                    return "Ability / Utility", "ability_or_non_weapon"
+
+    equipped  = _extract_active_weapon_from_state(actor_state)
+    if equipped: return equipped , "verfied_state"
+    return "Unverified weapon", "unverified"
+
+
+# to extract and organize information from the seriesState or helps understand what is happening in the particular  game
+def _index_game_context(series_state: dict[str, Any],target_game_id: str | None = None,) -> tuple[dict[str, Any] | None, dict[str, dict[str, Any]], dict[str, dict[str, float]]]:
+    # retreives the games from the series or the json data else return null or empty
+    games  = series_state.get("games") or []
+
+    if not isinstance(games,list) or not games: return None,{},{}
+    # stores the coordinate boundary  of the map 
+    bounds_out : dict[str,dict[str,float]] = {}
+    selected_game : dict[str,Any] | None = None
+    """{
+        "games": [
+            {
+                "id": "game-3",
+                "mapName": "Haven"
+            }
+        ]
+    }""" 
+    # extracts this info
+
+    """
+    {
+        "map": {
+            "name": "Ascent",
+            "bounds": {
+                "min": {
+                    "x": -5000,
+                    "y": -4000
+                },
+                "max": {
+                    "x": 5000,
+                    "y": 4000
+                }
+            }
+        }
+    }
+    """ 
+    # extracts this value
+    for g in games:
+        if not isinstance(g,dict): continue
+        map_info = g.get("map") or  {}
+        map_name = str(map_info.get("name")or g.get("mapName") or "Unknown map")
+        bounds  = map_info.get("bounds") or {}
+
+        if isinstance(bounds,dict) and "min" in bounds and "max" in bounds:
+            bmin, bmax = bounds.get("min") or {}, bounds.get("max") or {}
+            x0,x1 = _safe_float(bmin.get("x")) , _safe_float(bmax.get("x"))
+            y0,y1 = _safe_float(bmin.get("y")), _safe_float(bmax.get("y"))
+
+            if None not in (x0,x1,y0,y1) :
+                bounds_out[map_name] = {"min_x": x0, "max_x": x1,"min_y": y0, "max_y": y1}
+
+        if target_game_id and str(g.get("id","")) == str(target_game_id):
+            selected_game = g 
+    if selected_game is None:   selected_game = games[-1] if isinstance(games[-1],dict) else None
+
+    players_lookup: dict[str,dict[str,Any]] = {}
+    if selected_game: 
+        for team in selected_game.get("teams") or []:
+            if not isinstance(team,dict): continue
+
+            tid = str(team.get("id",""))
+            tname = str(team.get("name")or tid)
+            side = normalize_side(team.get("side"))
+
+            for pl in team.get("players") or []: 
+                if not isinstance(pl,dict): continue
+                pid = str(pl.get("id",""))
+                # extract the coordinate of the player
+                x,y,z = _extract_pos(pl)
+
+                players_lookup[pid] = {
+                    "player_id" :pid,
+                    "player_name": str(pl.get("name") or pid),
+                    "team_id": tid,
+                    "team_name":tname,
+                    "side":side,
+                    "x":x,
+                    "y":y,
+                    "z":z,
+                    "loadout_value":_safe_float(pl.get("loadoutValue") or pl.get("netWorth") or pl.get("money")),
+                    "raw":pl,
+                }
+    return selected_game, players_lookup,bounds_out
+
+
+        
