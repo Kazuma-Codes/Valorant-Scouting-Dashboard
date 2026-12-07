@@ -1,0 +1,13 @@
+#
+[project]
+name  = "sightline_val_scout"
+version = "0.1.0"
+description  = "VALORANT Tactical Scouting, Utility Placement & Operator Profiler"
+requires-python = ">= 3.10"
+
+# test runner 
+[tool.pytest.ini_options]
+# adds the project root directory to pyton  module search when pytest runs
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra"

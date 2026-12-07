@@ -1,0 +1,11 @@
+# global theme config for streamlit 
+# 
+[theme]
+base = "dark"
+primaryColor = "rgb(82, 224, 208)"
+backgroundColor =  "rgb(8, 12, 20)"
+secondaryBackgroundColor =  "rgb(16, 24, 38)"
+
+textColor = "rgb(237, 243, 250)"
+font = "sans serif"
+

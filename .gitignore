@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.env
+
+# Streamlit
+.streamlit/secrets.toml
+
+# Local caches & derived databases
+outputs/
+.cache/
+*.sqlite
+*.duckdb
+*.parquet
+
+# Official Cloud9 GRID data — NEVER commit raw or derived files
+stl-hackathon-2026-grid-starter/
+*.zst
+*.jsonl
+val/
+lol/
+meta/
+val-ability-supplements/
+
+# PyCharm user-specific files (keep runConfigurations & misc committed)
+.idea/workspace.xml
+.idea/shelf/
+.idea/inspectionProfiles/

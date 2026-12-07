@@ -1,0 +1,35 @@
+<!--  this is used to configure or define a run profile that allows us to run the program or debug with the single click instead of writing the whole configuration-->
+
+<!-- creates a named entry in the ide called  ProjectRunConfigurationManager -->
+<component name = "ProjectRunConfigurationManager">
+    <configuration default = "false" name = "Run SIGHTLINE App" type = "PythonConfigurationType" factoryName = "Python">
+        <!-- links the config to the project module-->
+        <module name = "sightline_val_scout"/>
+        <!-- -->
+        <option name = "INTERPRETER_OPTIONS" value  = ""/>
+        <!-- -->
+        <option name = "PARENT_ENVS" value = "true"/>
+        <!-- -->
+        <option name = "SDK_HOME" value = ""/>
+        <!-- -->
+        <option name  = "WORKING_DIRECTORY" value = "$PROJECT_DIR$"/>
+        <!-- -->
+        <option name = "IS_MODULE_SDK" value = "true"/> 
+        <!-- -->
+        <option name = "ADD_CONTENT_ROOTS" value = "true"/>
+        <!-- -->
+        <option name = "ADD_SOURCE_ROOTS" value = "true"/>
+        <!-- -->
+        <option name = "SCRIPT_NAME" value = "streamlit" />
+        <!-- -->
+        <option name = "PARAMETERS" value = "run app.py" />
+        <!-- -->
+        <option  name = "SHOW_COMMAND_LINE" value = "false"/>
+        <!-- -->
+        <option name = "EMULATE_TERMINAL" value = "true"/>
+        <!-- -->
+        <option name = "MODULE_MODE" value = "true"/> 
+        <method v= "2" />
+    </configuration>
+</component>
+<!-- -->
