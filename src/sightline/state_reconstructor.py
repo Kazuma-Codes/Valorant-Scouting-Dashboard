@@ -118,21 +118,14 @@ def _extract_pos(obj: dict[str,Any]| None) -> tuple [float | None, float|None, f
 
 # checks the player stats to see what weapon the player is using i.e the active weapon
 
-def _extract_active_weapon_from_state(payer_state:dict[str,Any]) -> str | None:
-    # the active weapon that the user is using 
-    """
-    player_state = {
-    "equippedWeapon": "Vandal"
-    }
-    """
-    for key in ("equippedWeapon" , "activeWeapon","currentWeapon"):
+def _extract_active_weapon_from_state(player_state: dict[str, Any]) -> str | None:
+    """Read explicitly named held-weapon fields only; never guess from inventory.items[].equipped."""
+    for key in ("equippedWeapon", "activeWeapon", "currentWeapon"):
         val = player_state.get(key)
-        # if weapon info is stored as a dictionary or string
-        if isinstance(val,dict) and val.get("name"): 
+        if isinstance(val, dict) and val.get("name"):
             return str(val["name"])
-        if isinstance(val,str) and val.strip():
+        if isinstance(val, str) and val.strip():
             return val.strip()
+    return None
 
-    for container_key in ("weapons","inventory","items"):
-        items = player_state.get(container_key)
-        if isinstance(items,list):
+

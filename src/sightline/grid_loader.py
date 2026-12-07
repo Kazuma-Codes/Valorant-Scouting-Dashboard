@@ -128,6 +128,7 @@ def stream_jsonl(path: Path) -> Iterator[dict[str, Any]]:
                         yield json.loads(raw)
                     except json.JSONDecodeError as exc:
                         raise ValueError(f"Invalid JSON on line {line_no} of {path.name}") from exc
+                    
 def resolve_series_files(bundle: DataBundle, series_id: str) -> tuple[Path | None, Path | None]:
     """Locate the paired main event feed and ability supplement for one series."""
     if bundle.root is None:
